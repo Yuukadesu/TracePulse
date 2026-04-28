@@ -1,0 +1,42 @@
+sources:
+  - source_id: anthropic_news
+    name: Anthropic News
+    base_url: https://www.anthropic.com
+    entrypoint: sitemap
+    sitemap_url: https://www.anthropic.com/sitemap.xml
+    list_url: https://www.anthropic.com/news
+    bootstrap_max_items: 0
+    max_items_per_run: 0
+    content_policy: link_only
+    user_agent: "CourseBot/1.0 (contact: example@example.com)"
+    crawl_interval_minutes: 60
+    host_rate_limit_seconds: 10
+    enabled: false
+
+  - source_id: cursor_blog
+    name: Cursor Blog
+    base_url: https://cursor.com
+    entrypoint: list_page
+    list_url: https://cursor.com/blog
+    bootstrap_max_items: 0
+    max_items_per_run: 0
+    discover_max_pages: 0
+    content_policy: link_only
+    user_agent: "CourseBot/1.0 (contact: example@example.com)"
+    crawl_interval_minutes: 60
+    host_rate_limit_seconds: 10
+    enabled: true
+
+  - source_id: kimi_resources
+    name: Kimi Resources
+    base_url: https://www.kimi.com
+    entrypoint: list_page
+    list_url: https://www.kimi.com/resources/
+    bootstrap_max_items: 0
+    max_items_per_run: 0
+    discover_max_pages: 0
+    content_policy: link_only
+    user_agent: "CourseBot/1.0 (contact: example@example.com)"
+    crawl_interval_minutes: 3
+    host_rate_limit_seconds: 10
+    enabled: true

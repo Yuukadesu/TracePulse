@@ -1,0 +1,47 @@
+{
+  "users": [
+    {
+      "user_id": "u_research",
+      "delivery": "file",
+      "timezone": "Asia/Shanghai",
+      "output_format": {
+        "max_key_points": 5,
+        "max_chars_per_update": 900
+      },
+      "subscriptions": [
+        {
+          "source_id": "anthropic_news",
+          "topics": ["模型发布", "安全", "研究"],
+          "keywords": ["Claude", "safety", "eval", "alignment", "policy"],
+          "min_relevance": 0.2,
+          "max_items_per_day": 5
+        },
+        {
+          "source_id": "cursor_blog",
+          "topics": ["IDE", "Agent", "工具链"],
+          "keywords": ["agent", "cursor", "workflow", "release"],
+          "min_relevance": 0.15,
+          "max_items_per_day": 5
+        }
+      ]
+    },
+    {
+      "user_id": "u_builder",
+      "delivery": "file",
+      "timezone": "Asia/Shanghai",
+      "output_format": {
+        "max_key_points": 7,
+        "max_chars_per_update": 1000
+      },
+      "subscriptions": [
+        {
+          "source_id": "kimi_resources",
+          "topics": ["提示词", "知识库", "应用案例"],
+          "keywords": ["prompt", "RAG", "tool", "best practice"],
+          "min_relevance": 0.18,
+          "max_items_per_day": 6
+        }
+      ]
+    }
+  ]
+}

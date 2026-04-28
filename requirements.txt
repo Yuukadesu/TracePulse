@@ -1,0 +1,11 @@
+requests
+beautifulsoup4
+PyYAML
+APScheduler
+pydantic
+scikit-learn
+python-dotenv
+fastapi
+uvicorn
+PyJWT
+email-validator

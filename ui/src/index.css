@@ -1,0 +1,14 @@
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+/* 让 MUI 的 CssBaseline/Theme 接管主要视觉，这里只做必要的全局重置 */
+#root {
+  min-height: 100vh;
+}
