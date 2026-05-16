@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Optional
 import urllib.parse
 import xml.etree.ElementTree as ET
+import json
 
 import bs4
 import requests
@@ -38,6 +39,70 @@ def _extract_date(card: bs4.Tag) -> Optional[str]:
         if t.text:
             return t.text.strip()
     return None
+
+
+def fetch_cursor_metadata(
+    session: requests.Session,
+    url: str,
+    *,
+    user_agent: str,
+    rate_limiter: HostRateLimiter,
+) -> tuple[str, Optional[str], Optional[str]]:
+    """
+    Extract title + publish date from Cursor blog article page.
+
+    Cursor pages commonly include:
+    - JSON-LD BlogPosting with datePublished/dateModified
+    - <time datetime="..."> ... </time>
+    """
+    resp = get_with_retries(session, url, headers={"User-Agent": user_agent}, rate_limiter=rate_limiter)
+    soup = bs4.BeautifulSoup(resp.text, "html.parser")
+
+    title = None
+    og = soup.find("meta", attrs={"property": "og:title"})
+    if og and og.get("content"):
+        title = str(og["content"]).strip()
+    if not title and soup.title and soup.title.text:
+        title = soup.title.text.strip()
+    if not title:
+        title = url
+
+    canonical = None
+    canon = soup.find("link", attrs={"rel": "canonical"})
+    if canon and canon.get("href"):
+        canonical = str(canon["href"]).strip()
+
+    published_at: Optional[str] = None
+    # Prefer schema.org datePublished if present
+    for sc in soup.find_all("script", attrs={"type": "application/ld+json"}):
+        txt = (sc.string or "").strip()
+        if not txt:
+            continue
+        try:
+            data = json.loads(txt)
+        except Exception:  # noqa: BLE001
+            continue
+        nodes = data if isinstance(data, list) else [data]
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            typ = str(node.get("@type") or "")
+            if typ not in ("BlogPosting", "Article", "NewsArticle"):
+                continue
+            dp = node.get("datePublished")
+            if isinstance(dp, str) and dp.strip():
+                published_at = dp.strip()
+                break
+        if published_at:
+            break
+
+    # Fallback: first <time datetime=...>
+    if not published_at:
+        t = soup.find("time")
+        if t is not None and t.get("datetime"):
+            published_at = str(t["datetime"]).strip()
+
+    return title, published_at, canonical
 
 
 def _discover_from_html(html: str, *, source_id: str) -> tuple[list[DiscoveredItem], Optional[str]]:

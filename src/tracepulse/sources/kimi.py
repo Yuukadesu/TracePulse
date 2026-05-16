@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass
 from typing import Optional
 
@@ -57,10 +58,27 @@ def fetch_kimi_metadata(
         title = url
 
     published_at = None
-    # Resources pages often render a YYYY-MM-DD date string in the hero area
-    date_el = soup.select_one(".resources-main-hero-centered-date")
-    if date_el and date_el.get_text(strip=True):
-        published_at = date_el.get_text(strip=True)
+    # Kimi resources pages are server-rendered and typically contain a hero meta line like:
+    # "12 min read · 2026-04-29". The old selector `.resources-main-hero-centered-date` is no longer stable.
+    iso_pat = re.compile(r"\b20\d{2}-\d{2}-\d{2}\b")
+
+    # Prefer the ISO date next to a "min read" label if present.
+    for div in soup.find_all("div"):
+        txt = div.get_text(" ", strip=True)
+        if "min read" not in txt:
+            continue
+        m = iso_pat.search(txt)
+        if m:
+            published_at = m.group(0)
+            break
+
+    # Fallback: first ISO date-like text in the document.
+    if not published_at:
+        for s in soup.stripped_strings:
+            m = iso_pat.search(s)
+            if m:
+                published_at = m.group(0)
+                break
 
     canonical = None
     canon = soup.find("link", attrs={"rel": "canonical"})

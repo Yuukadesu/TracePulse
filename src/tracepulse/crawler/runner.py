@@ -163,6 +163,19 @@ def crawl_source(
             except Exception as e:  # noqa: BLE001
                 logger.warning("Kimi 新条目详情抽取失败，降级保存 URL: %s err=%s", it.url, e)
 
+        if source_id == "cursor_blog" and (not published_at or title == it.url):
+            # sitemap 的 lastmod 不是“发布时间”，且历史上可能被写成同一个时间戳；这里用详情页纠正。
+            try:
+                from tracepulse.sources.cursor import fetch_cursor_metadata
+                from tracepulse.utils.http import HostRateLimiter
+
+                rl = HostRateLimiter(min_interval_seconds=float(source.get("host_rate_limit_seconds", 10)))
+                title, published_at, canonical_url = fetch_cursor_metadata(
+                    session, it.url, user_agent=user_agent, rate_limiter=rl
+                )
+            except Exception as e:  # noqa: BLE001
+                logger.warning("Cursor blog 详情抽取失败，降级保存 URL: %s err=%s", it.url, e)
+
         effective_url = canonical_url or it.url
         is_new, _item_id = db.insert_item_if_new(
             source_id=source_id,
@@ -176,12 +189,20 @@ def crawl_source(
         else:
             # 允许在后续运行中补齐 metadata（例如之前缺 published_at）
             try:
-                db.update_item_metadata(
-                    url=effective_url,
-                    title=title if title and title != effective_url else None,
-                    published_at=published_at,
-                    canonical_url=canonical_url,
-                )
+                if source_id == "cursor_blog":
+                    db.update_item_metadata_overwrite_published_at(
+                        url=effective_url,
+                        title=title if title and title != effective_url else None,
+                        published_at=published_at,
+                        canonical_url=canonical_url,
+                    )
+                else:
+                    db.update_item_metadata(
+                        url=effective_url,
+                        title=title if title and title != effective_url else None,
+                        published_at=published_at,
+                        canonical_url=canonical_url,
+                    )
             except Exception:  # noqa: BLE001
                 pass
 

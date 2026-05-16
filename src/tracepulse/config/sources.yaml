@@ -25,7 +25,7 @@ sources:
     user_agent: "CourseBot/1.0 (contact: example@example.com)"
     crawl_interval_minutes: 60
     host_rate_limit_seconds: 10
-    enabled: true
+    enabled: false
 
   - source_id: kimi_resources
     name: Kimi Resources

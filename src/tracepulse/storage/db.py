@@ -446,6 +446,35 @@ class TracePulseDB:
         self._conn.commit()
         return cur.rowcount > 0
 
+    def update_item_metadata_overwrite_published_at(
+        self,
+        *,
+        url: str,
+        title: Optional[str],
+        published_at: Optional[str],
+        canonical_url: Optional[str],
+    ) -> bool:
+        """
+        Update metadata and overwrite published_at if provided.
+
+        This is useful when an earlier run populated published_at with a low-quality proxy
+        (e.g. sitemap lastmod), and we later extract a better value from the detail page.
+        """
+        published_at = self._normalize_published_at(published_at)
+        cur = self._conn.execute(
+            """
+            UPDATE items
+            SET
+              title=COALESCE(?, title),
+              published_at=CASE WHEN ? IS NOT NULL THEN ? ELSE published_at END,
+              canonical_url=COALESCE(?, canonical_url)
+            WHERE url=?
+            """,
+            (title, published_at, published_at, canonical_url, url),
+        )
+        self._conn.commit()
+        return cur.rowcount > 0
+
     def update_item_title_translation(self, *, item_id: int, lang: str, title_translated: str) -> None:
         col = "title_zh" if lang == "zh" else "title_en"
         self._conn.execute(
